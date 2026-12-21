@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-This is a **hierarchical multi-agent template** demonstrating clean agent architecture with a main LLM coordinator and sequential sub-agents. Built with Google ADK 0.3.0 for scalable agent workflows.
+This is a **hierarchical multi-agent template** demonstrating clean agent architecture with a main LLM coordinator and sequential sub-agents. Built with Google ADK 1.7.0 for scalable agent workflows.
 
 ## 🏗️ Architecture
 
@@ -23,7 +23,7 @@ main_agent/
     └── main_agent.py       # Agent testing script
 ├── __init__.py             # Root package exports
 ├── README.md               # This documentation
-└── requirements.txt        # Dependencies (google-adk==0.3.0)
+└── requirements.txt        # Dependencies (google-adk==1.7.0)
 ```
 
 ## 🚀 Setup & Installation
@@ -143,7 +143,7 @@ Step 3: result_formatter (LlmAgent)
 ## 🛠️ Key Features
 
 ### ✅ Modern ADK Architecture
-- **Google ADK 0.3.0**: Latest agent framework
+- **Google ADK 1.7.0**: Google's agent framework
 - **LlmAgent + SequentialAgent**: Proper agent types
 - **AgentTool Integration**: Sub-agent coordination
 - **Gemini 2.0 Flash**: Latest model support
