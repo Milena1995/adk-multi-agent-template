@@ -4,7 +4,8 @@ Simple Translation Tools
 """
 
 from typing import List, Union
-from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, StdioServerParameters
+from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
+from mcp import StdioServerParameters
 from google.adk.tools.function_tool import FunctionTool
 from google.adk.tools.agent_tool import AgentTool
 from google.adk.tools.base_tool import BaseTool
@@ -45,26 +46,29 @@ def clean_text(text: str) -> dict:
     return {"status": "success", "cleaned_text": cleaned, "original_length": len(text), "cleaned_length": len(cleaned)}
 
 
-def mcp_tool() -> MCPToolset:
+def mcp_tool() -> McpToolset:
     """Create MCP toolset for filesystem operations."""
     # Fix the path construction - use the current directory as base
     current_dir = os.path.dirname(os.path.abspath(__file__))
 
-    return MCPToolset(
-        connection_params=StdioServerParameters(
-            command='npx',
-            args=[
-                "-y",  # Argument for npx to auto-confirm install
-                "@modelcontextprotocol/server-filesystem",
-                os.path.abspath(current_dir),
-            ],
+    return McpToolset(
+        connection_params=StdioConnectionParams(
+            server_params=StdioServerParameters(
+                command="npx",
+                args=[
+                    "-y",  # Argument for npx to auto-confirm install
+                    "@modelcontextprotocol/server-filesystem",
+                    os.path.abspath(current_dir),
+                ],
+            ),
+            timeout=30,  # seconds; the first npx download can be slow
         ),
         # Optional: Filter which tools from the MCP server are exposed
         # tool_filter=['list_directory', 'read_file']
     )
 
 
-def get_main_agent_tools() -> List[Union[BaseTool, MCPToolset]]:
+def get_main_agent_tools() -> List[Union[BaseTool, McpToolset]]:
     """
     Get useful tools for translation agent.
 

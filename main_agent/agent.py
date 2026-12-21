@@ -2,75 +2,59 @@
 Main Agent - Translation Coordinator
 ====================================
 """
-import os
 import asyncio
+import os
 import uuid
 
 from google.adk.agents import LlmAgent
-from .prompt import get_instruction
-from .tools import get_main_agent_tools
-
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
+from .config import MODEL
+from .prompt import get_instruction
+from .tools import get_main_agent_tools
 
 root_agent = LlmAgent(
-        name="main_agent",
-        model="gemini-2.0-flash",
-        description="Translation coordinator agent that manages translation requests and delegates to processing agents with language detection and translation tools",
-        instruction=get_instruction(),
-        tools= get_main_agent_tools()
-    )
+    name="main_agent",
+    model=MODEL,
+    description="Translation coordinator agent that manages translation requests and delegates to processing agents with language detection and translation tools",
+    instruction=get_instruction(),
+    tools=get_main_agent_tools(),
+)
 
-# --- Step 2: Main Execution Logic ---
-async def main():
-    """Main function to run the app tester agent"""
 
-    print(f"🔑 API Key present: {bool(os.getenv('GOOGLE_API_KEY'))}")
+async def run_once(message: str) -> str | None:
+    """Send one message to the agent and return its final text answer."""
+    runner = InMemoryRunner(agent=root_agent, app_name="translation_agent")
 
-    # Create agent and runner
-    runner = InMemoryRunner(root_agent)
-
-    # Create session for MCP compatibility
-    SESSION_ID = str(uuid.uuid4())
+    # The session must be created under the runner's app_name, otherwise
+    # runner.run_async() cannot find it.
     session = await runner.session_service.create_session(
-        app_name="TranslationAgent",
+        app_name=runner.app_name,
         user_id="test_user",
-        session_id=SESSION_ID
-    )
-    session.state["mcp_session_id"] = SESSION_ID
-
-    print(f"✅ Session created: {SESSION_ID}")
-
-    # Test message for website analysis
-    test_message = types.Content(
-        role="user",
-        parts=[types.Part(text="Can you translate 'Hello, how are you today?' to French?")]
+        session_id=str(uuid.uuid4()),
     )
 
-    print("🚀 Starting website analysis...")
-
-    for event in runner.run(
-        user_id="test_user",
-        session_id=SESSION_ID,
-        new_message=test_message,
+    final_text = None
+    async for event in runner.run_async(
+        user_id=session.user_id,
+        session_id=session.id,
+        new_message=types.Content(role="user", parts=[types.Part(text=message)]),
     ):
-        print(f"\n--- Event from {event.author} ---")
+        for call in event.get_function_calls():
+            print(f"🔧 {event.author} is calling: {call.name}")
+        if event.is_final_response() and event.content and event.content.parts:
+            final_text = event.content.parts[0].text
+            print(f"✅ Final response from {event.author}: {final_text}")
 
-        function_calls = event.get_function_calls()
-        if function_calls:
-            print("🔧 Tools being called:")
-            for call in function_calls:
-                print(f"{event.author} is calling: {call.name}")
+    await runner.close()
+    return final_text
 
-        if event.is_final_response():
-            if event.content and event.content.parts:
-                print(f"Final Response from {event.author}: {event.content.parts[0].text}")
 
-    print("\n✅ Analysis completed!")
+async def main():
+    print(f"🔑 API key present: {bool(os.getenv('GOOGLE_API_KEY'))} | model: {MODEL}")
+    await run_once("Can you translate 'Hello, how are you today?' to French?")
 
-if __name__ == '__main__':
-  try:
+
+if __name__ == "__main__":
     asyncio.run(main())
-  except Exception as e:
-    print(f"An error occurred: {e}")

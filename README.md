@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-This is a **hierarchical multi-agent template** demonstrating clean agent architecture with a main LLM coordinator and sequential sub-agents. Built with Google ADK 1.7.0 for scalable agent workflows.
+This is a **hierarchical multi-agent template** demonstrating clean agent architecture with a main LLM coordinator and sequential sub-agents. Built with Google ADK 2.17 (Python 3.11+) for scalable agent workflows.
 
 ## 🏗️ Architecture
 
@@ -10,7 +10,8 @@ This is a **hierarchical multi-agent template** demonstrating clean agent archit
 main_agent/
 ├── __init__.py              # Package exports (root_agent, sequential_agent)
 ├── .env.template           # Environment variables template
-├── agent.py                # root_agent definition
+├── config.py               # Shared model name (ADK_MODEL, default gemini-flash-latest)
+├── agent.py                # root_agent definition + run_once() helper
 ├── prompt.py               # get_instruction() function
 ├── tools.py                # Tools + AgentTool integration
 ├── sub_agents/             # Sub-agents directory
@@ -19,19 +20,19 @@ main_agent/
 │       ├── __init__.py
 │       ├── agent.py        # 3-step LlmAgent workflow
 │       └── prompt.py       # Individual step prompts
-└── tests/                  # Test files
-    └── main_agent.py       # Agent testing script
-├── __init__.py             # Root package exports
-├── README.md               # This documentation
-└── requirements.txt        # Dependencies (google-adk==1.7.0)
+tests/
+└── test_agents.py          # Offline structure tests + optional live test
+pytest.ini
+README.md                   # This documentation
+requirements.txt            # Dependencies (google-adk[mcp]==2.17.1)
 ```
 
 ## 🚀 Setup & Installation
 
 ### 1. Create Virtual Environment
 ```bash
-# Create virtual environment
-python -m venv .venv
+# Create virtual environment (Python 3.11 or later)
+python3.13 -m venv .venv      # or: uv venv -p 3.13
 
 # Activate virtual environment
 # On macOS/Linux:
@@ -59,7 +60,7 @@ cp main_agent/.env.template main_agent/.env
 # Start ADK web server
 adk web
 
-# Open browser to http://localhost:8080
+# Open browser to http://localhost:8000
 # Navigate to your agent in the web interface
 ```
 
@@ -67,13 +68,20 @@ adk web
 ```bash
 # Run agent directly
 adk run main_agent
+# or run the example conversation
+python -m main_agent.agent
+```
+
+### 6. Run the Tests
+```bash
+pytest          # the live Gemini test runs only when GOOGLE_API_KEY is set
 ```
 
 ## 🚀 Quick Start
 
 ### 1. Basic Usage
 ```python
-from main_agent import root_agent
+from main_agent import root_agent, sequential_agent
 
 # Access the main agent
 main_agent = root_agent
@@ -106,7 +114,7 @@ print(f"Sequential Agent: {sequential_agent.name}")
 
 ### Main Agent (root_agent)
 - **Type**: `LlmAgent`
-- **Model**: `gemini-2.0-flash`
+- **Model**: `gemini-flash-latest` (override with `ADK_MODEL`)
 - **Role**: Primary coordinator and orchestrator
 - **Tools**: Function tools + AgentTool(sequential_agent)
 - **Responsibilities**:
@@ -143,10 +151,10 @@ Step 3: result_formatter (LlmAgent)
 ## 🛠️ Key Features
 
 ### ✅ Modern ADK Architecture
-- **Google ADK 1.7.0**: Google's agent framework
+- **Google ADK 2.17**: Google's agent framework
 - **LlmAgent + SequentialAgent**: Proper agent types
 - **AgentTool Integration**: Sub-agent coordination
-- **Gemini 2.0 Flash**: Latest model support
+- **Gemini Flash (latest)**: model name configurable in one place
 
 ### ✅ Clean Code Structure
 - **Modular Design**: Separate prompt/tool files
@@ -229,8 +237,7 @@ Step 3: result_formatter (LlmAgent)
 
 ### Run Basic Tests
 ```bash
-# Test main_agent
-python main_agent/tests/main_agent.py
+pytest -v       # 4 offline tests; the live Gemini test needs GOOGLE_API_KEY
 ```
 
 ### Validation Checklist
